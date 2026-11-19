@@ -52,6 +52,16 @@ def _osv_urllib3_affected():
     _expect(_has_alias(out, URLLIB3_CVE), "urllib3 1.24.1 did not return CVE-2026-44431")
 
 
+def _osv_requests_fixed():
+    out = s.osv_query("requests", "2.20.0", "PyPI")
+    _expect(not _has_alias(out, REQUESTS_CVE), "fixed requests 2.20.0 still returned CVE-2018-18074")
+
+
+def _osv_urllib3_fixed():
+    out = s.osv_query("urllib3", "2.7.0", "PyPI")
+    _expect(not _has_alias(out, URLLIB3_CVE), "fixed urllib3 2.7.0 still returned CVE-2026-44431")
+
+
 def _osv_vuln_found():
     out = s.osv_vuln("GHSA-jfh8-c2jp-5v3q")
     _expect(out["found"] is True, "known GHSA not found")
@@ -93,6 +103,8 @@ CHECKS = [
     ("osv_batch lodash 4.17.20 (npm)", _osv_batch),
     ("osv_query requests 2.19.1 (PyPI, CVE-2018-18074)", _osv_requests_affected),
     ("osv_query urllib3 1.24.1 (PyPI, CVE-2026-44431)", _osv_urllib3_affected),
+    ("osv_query requests 2.20.0 fixed-version control", _osv_requests_fixed),
+    ("osv_query urllib3 2.7.0 fixed-version control", _osv_urllib3_fixed),
     ("osv_vuln known GHSA", _osv_vuln_found),
     ("osv_vuln unknown GHSA", _osv_vuln_absent),
     ("nvd_cve Log4Shell", _nvd),
