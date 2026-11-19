@@ -8,6 +8,7 @@ import pytest
 import respx
 
 from mcp_maintainer_tools import http
+from mcp_maintainer_tools import server as s
 
 BASE = "https://upstream.example.test/resource"
 
@@ -56,6 +57,27 @@ def isolated_client(monkeypatch):
     yield
     if http._client is not None:
         http._client.close()
+
+
+@pytest.mark.parametrize("method", ["GET", "POST"])
+@pytest.mark.parametrize("status", [202, 206])
+def test_nonfinal_or_partial_success_is_rejected_before_body_read(method, status):
+    stream = RecordingStream([b"{}"])
+    with respx.mock as mock:
+        route = mock.route(method=method, url=BASE).respond(status, stream=stream)
+        with pytest.raises(http.UpstreamError, match=f"HTTP {status}"):
+            getattr(http, method.lower())(BASE)
+        assert route.call_count == 1
+    assert stream.reads == 0
+    assert stream.closed
+
+
+@pytest.mark.parametrize("status", [202, 206])
+def test_osv_incomplete_response_cannot_be_reported_as_no_advisories(status):
+    with respx.mock as mock:
+        mock.post(s.OSV + "/query").respond(status, json={})
+        with pytest.raises(http.UpstreamError, match=f"HTTP {status}"):
+            s.osv_query("requests", "2.19.1", "PyPI")
 
 
 @pytest.mark.parametrize("method", ["GET", "POST"])

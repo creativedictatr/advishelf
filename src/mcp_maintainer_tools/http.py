@@ -200,7 +200,10 @@ def _read_response(
         and _is_not_found(response, started, not_found_code)
     ):
         raise UpstreamNotFound("Upstream reported that the requested record does not exist.")
-    if not 200 <= response.status_code < 300:
+    # These read-only provider APIs return complete representations with 200.
+    # A 202 only accepts work and a 206 contains a partial representation;
+    # neither can establish that an empty security lookup is complete.
+    if response.status_code != 200:
         # Do not call raise_for_status(): HTTPStatusError includes the URL.
         error_class = UpstreamError
         if (

@@ -135,6 +135,10 @@ The following output is an **illustrative, invented fixture**, not a live respon
 
 The next request must retain the package, version, and ecosystem, and supply the returned token. Only `has_more: false` indicates that there is no next page for that query. For `osv_batch`, carry each token with the corresponding package. A batch result contains advisory IDs; use `osv_vuln` to retrieve the full advisory.
 
+The opt-in live smoke script follows both single-query and batch pages before
+reporting success. Its ten-page limit and repeated-token check fail visibly when
+completion cannot be established; a token-only page does not imply absence.
+
 For EPSS, repeat the same CVE list with `next_offset` while `has_more` is true. Do not reinterpret missing scores as zero probability. The tool validates response identity, pagination, score bounds, and dates before returning the page.
 
 ### Unknown is a meaningful result
@@ -173,6 +177,12 @@ The server sends query information to the providers listed in the [README data t
 `NVD_API_KEY` is optional and is sent only in the NVD request header by the NVD tool. Supply it through the process environment or the client's secret configuration. Do not put a real key in an example JSON file, issue, screenshot, or committed environment file.
 
 The HTTP transport rejects redirects, requests uncompressed responses, rejects unexpected compression, and limits a response body to **32 MiB**. JSON nesting is limited to **64 levels**; duplicate keys, non-finite numbers, and invalid Unicode are rejected. It does not retain provider cookies. These constraints reduce exposure to oversized or ambiguous responses; they do not authenticate the truth of a provider's record.
+
+Completed provider lookups require **HTTP 200**. Other success-class statuses,
+including `202 Accepted` and `206 Partial Content`, are rejected before reading
+the body: unfinished work or a partial representation cannot establish an empty
+security result. The documented OSV not-found response remains a separate,
+validated `found: false` outcome.
 
 `MCP_MAINTAINER_TOOLS_UA` optionally overrides the HTTP User-Agent sent to providers. Use a public application identifier if you override it; never put a key or other private value in this field.
 

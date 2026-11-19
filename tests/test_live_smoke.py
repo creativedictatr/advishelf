@@ -57,6 +57,79 @@ def test_unknown_identifier_outage_remains_unavailable(monkeypatch, capsys):
     assert live_smoke.main(["--allow-unavailable"]) == 0
 
 
+def test_batch_follows_token_only_page_with_same_query(monkeypatch):
+    pages = iter(
+        [
+            {"page_count": 0, "has_more": True, "next_page_token": "next-batch-page"},
+            {"page_count": 1, "has_more": False, "next_page_token": None},
+        ]
+    )
+    calls = []
+
+    def query(packages):
+        calls.append(packages)
+        return {"queried": True, "results": [next(pages)]}
+
+    monkeypatch.setattr(live_smoke.s, "osv_batch", query)
+    live_smoke._osv_batch()
+    assert calls == [
+        [{"name": "lodash", "version": "4.17.20"}],
+        [{"name": "lodash", "version": "4.17.20", "page_token": "next-batch-page"}],
+    ]
+
+
+def test_batch_does_not_hide_outage_after_nonempty_first_page(monkeypatch):
+    calls = []
+
+    def query(packages):
+        calls.append(packages)
+        if len(calls) == 1:
+            return {
+                "queried": True,
+                "results": [{"page_count": 1, "has_more": True, "next_page_token": "next"}],
+            }
+        raise UpstreamUnavailable("synthetic provider outage")
+
+    monkeypatch.setattr(live_smoke.s, "osv_batch", query)
+    with pytest.raises(UpstreamUnavailable):
+        live_smoke._osv_batch()
+    assert len(calls) == 2
+
+
+def test_batch_pagination_cycle_fails_before_unbounded_requests(monkeypatch):
+    calls = []
+
+    def query(packages):
+        calls.append(packages)
+        return {
+            "queried": True,
+            "results": [{"page_count": 1, "has_more": True, "next_page_token": "same"}],
+        }
+
+    monkeypatch.setattr(live_smoke.s, "osv_batch", query)
+    with pytest.raises(live_smoke.s.UpstreamDataError, match="pagination token repeated"):
+        live_smoke._osv_batch()
+    assert len(calls) == 2
+
+
+def test_batch_unique_unbounded_tokens_fail_at_limit(monkeypatch):
+    calls = []
+
+    def query(packages):
+        calls.append(packages)
+        return {
+            "queried": True,
+            "results": [
+                {"page_count": 1, "has_more": True, "next_page_token": f"next-{len(calls)}"}
+            ],
+        }
+
+    monkeypatch.setattr(live_smoke.s, "osv_batch", query)
+    with pytest.raises(live_smoke.s.UpstreamDataError, match="page limit"):
+        live_smoke._osv_batch()
+    assert len(calls) == live_smoke.MAX_OSV_PAGES
+
+
 def test_has_alias_matches_exact_advisory_alias():
     record = {"vulns": [{"aliases": ["CVE-2018-18074"]}]}
     assert live_smoke._has_alias(record, "CVE-2018-18074")

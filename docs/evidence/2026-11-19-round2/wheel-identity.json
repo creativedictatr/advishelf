@@ -1,0 +1,11 @@
+{
+  "installed_origin": "/workspace/scratch/b227bf395501/mcp-vulnerability-research/.venv/lib/python3.12/site-packages/mcp_maintainer_tools",
+  "files": {
+    "__init__.py": "22f9e1c506549196ef74a3f7fe72ecccef79d03fb014dc180a9e1b3426cd8cbe",
+    "__main__.py": "3129adff95e0f38b87ab34cddfc27082c7892bcaec267ff5d40f160fdf55b44a",
+    "cli.py": "b40fd29de0b6d069a7ee61997c0e7d10ffa80c6da0e080425fa5f661e9b5a9b9",
+    "http.py": "ba2c3866de6dc42c9a21020ea64549dc8784b0c5407e19ab5900ac19a1251f07",
+    "logging_safety.py": "1906bb5bc31776f68342f9b102680e5fd1d4bf938f8d910caca0b5b5ed799197",
+    "server.py": "eb333eff8782005c7cf15bf4a7081fd0556a12fae9d8ea17ed329675e92e31d8"
+  }
+}

@@ -39,17 +39,16 @@ def _has_alias(out: dict, alias: str) -> bool:
     return matched
 
 
-def _osv_query_all(name: str, version: str, ecosystem: str) -> dict:
-    """Require complete, bounded pagination before claiming an advisory is absent.
+def _osv_pages(fetch_page):
+    """Yield bounded query or batch pages; exhaust them before drawing a verdict.
 
     OSV may return a token-only page when its query budget expires. An empty
     first page therefore says nothing about later pages. Tokens remain opaque.
     """
     token = None
     seen_tokens = set()
-    vulns = []
     for _ in range(MAX_OSV_PAGES):
-        out = s.osv_query(name, version, ecosystem, page_token=token)
+        out = fetch_page(token)
         has_more = out.get("has_more")
         next_token = out.get("next_page_token")
         if (
@@ -58,17 +57,25 @@ def _osv_query_all(name: str, version: str, ecosystem: str) -> dict:
             or (not has_more and next_token is not None)
         ):
             raise s.UpstreamDataError("OSV returned an inconsistent pagination contract")
+        if has_more:
+            if next_token in seen_tokens:
+                raise s.UpstreamDataError("OSV pagination token repeated")
+            seen_tokens.add(next_token)
+        yield out
+        if not has_more:
+            return
+        token = next_token
+    raise s.UpstreamDataError("OSV pagination exceeded the live-smoke page limit")
+
+
+def _osv_query_all(name: str, version: str, ecosystem: str) -> dict:
+    vulns = []
+    for out in _osv_pages(lambda token: s.osv_query(name, version, ecosystem, page_token=token)):
         rows = out.get("vulns")
         if not isinstance(rows, list) or not all(isinstance(row, dict) for row in rows):
             raise s.UpstreamDataError("OSV returned an invalid advisory list")
         vulns.extend(rows)
-        if not has_more:
-            return {"vulns": vulns, "page_count": len(vulns)}
-        if next_token in seen_tokens:
-            raise s.UpstreamDataError("OSV pagination token repeated")
-        seen_tokens.add(next_token)
-        token = next_token
-    raise s.UpstreamDataError("OSV pagination exceeded the live-smoke page limit")
+    return {"vulns": vulns, "page_count": len(vulns)}
 
 
 def _osv_query():
@@ -77,9 +84,16 @@ def _osv_query():
 
 
 def _osv_batch():
-    out = s.osv_batch([{"name": "lodash", "version": "4.17.20"}])
-    _expect(out["queried"] and len(out["results"]) == 1, "batch result count")
-    _expect(out["results"][0]["page_count"] >= 1, "batch found no advisories")
+    def fetch_page(token):
+        query = {"name": "lodash", "version": "4.17.20"}
+        if token is not None:
+            query["page_token"] = token
+        out = s.osv_batch([query])
+        _expect(out["queried"] and len(out["results"]) == 1, "batch result count")
+        return out["results"][0]
+
+    count = sum(page["page_count"] for page in _osv_pages(fetch_page))
+    _expect(count >= 1, "batch found no advisories")
 
 
 def _osv_requests_affected():
