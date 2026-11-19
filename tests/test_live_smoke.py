@@ -49,3 +49,31 @@ def test_has_alias_matches_exact_advisory_alias():
     record = {"vulns": [{"aliases": ["CVE-2018-18074"]}]}
     assert live_smoke._has_alias(record, "CVE-2018-18074")
     assert not live_smoke._has_alias(record, "CVE-2018-1807")
+
+
+def test_fixed_requests_version_must_not_match_selected_cve(monkeypatch):
+    monkeypatch.setattr(
+        live_smoke.s,
+        "osv_query",
+        lambda *_args: {"vulns": [{"aliases": []}]},
+    )
+    live_smoke._osv_requests_fixed()
+
+
+def test_fixed_urllib3_version_must_not_match_selected_cve(monkeypatch):
+    monkeypatch.setattr(
+        live_smoke.s,
+        "osv_query",
+        lambda *_args: {"vulns": [{"aliases": []}]},
+    )
+    live_smoke._osv_urllib3_fixed()
+
+
+def test_fixed_version_control_fails_if_vulnerability_alias_is_returned(monkeypatch):
+    monkeypatch.setattr(
+        live_smoke.s,
+        "osv_query",
+        lambda *_args: {"vulns": [{"aliases": ["CVE-2026-44431"]}]},
+    )
+    with pytest.raises(AssertionError, match="fixed urllib3"):
+        live_smoke._osv_urllib3_fixed()
