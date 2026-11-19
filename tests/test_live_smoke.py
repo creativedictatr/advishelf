@@ -77,3 +77,33 @@ def test_fixed_version_control_fails_if_vulnerability_alias_is_returned(monkeypa
     )
     with pytest.raises(AssertionError, match="fixed urllib3"):
         live_smoke._osv_urllib3_fixed()
+
+
+def test_urllib3_263_must_match_decompression_cve(monkeypatch):
+    monkeypatch.setattr(
+        live_smoke.s,
+        "osv_query",
+        lambda *_args: {
+            "vulns": [{"aliases": ["CVE-2026-44432"]}],
+        },
+    )
+    live_smoke._osv_urllib3_decompression_affected()
+
+
+def test_urllib3_270_must_not_match_decompression_cve(monkeypatch):
+    monkeypatch.setattr(
+        live_smoke.s,
+        "osv_query",
+        lambda *_args: {"vulns": [{"aliases": []}]},
+    )
+    live_smoke._osv_urllib3_decompression_fixed()
+
+
+def test_fixed_urllib3_270_rejects_decompression_cve_false_negative(monkeypatch):
+    monkeypatch.setattr(
+        live_smoke.s,
+        "osv_query",
+        lambda *_args: {"vulns": [{"aliases": ["CVE-2026-44432"]}]},
+    )
+    with pytest.raises(AssertionError, match="CVE-2026-44432"):
+        live_smoke._osv_urllib3_fixed()
