@@ -20,6 +20,7 @@ from mcp_maintainer_tools.http import UpstreamError, UpstreamUnavailable
 LOG4SHELL = "CVE-2021-44228"
 REQUESTS_CVE = "CVE-2018-18074"
 URLLIB3_CVE = "CVE-2026-44431"
+URLLIB3_CVE_DECOMPRESSION = "CVE-2026-44432"
 
 
 def _expect(condition: bool, message: str) -> None:
@@ -62,7 +63,30 @@ def _osv_requests_fixed():
 
 def _osv_urllib3_fixed():
     out = s.osv_query("urllib3", "2.7.0", "PyPI")
-    _expect(not _has_alias(out, URLLIB3_CVE), "fixed urllib3 2.7.0 still returned CVE-2026-44431")
+    _expect(
+        not _has_alias(out, URLLIB3_CVE),
+        "fixed urllib3 2.7.0 still returned CVE-2026-44431",
+    )
+    _expect(
+        not _has_alias(out, URLLIB3_CVE_DECOMPRESSION),
+        "fixed urllib3 2.7.0 still returned CVE-2026-44432",
+    )
+
+
+def _osv_urllib3_decompression_affected():
+    out = s.osv_query("urllib3", "2.6.3", "PyPI")
+    _expect(
+        _has_alias(out, URLLIB3_CVE_DECOMPRESSION),
+        "urllib3 2.6.3 did not return CVE-2026-44432",
+    )
+
+
+def _osv_urllib3_decompression_fixed():
+    out = s.osv_query("urllib3", "2.7.0", "PyPI")
+    _expect(
+        not _has_alias(out, URLLIB3_CVE_DECOMPRESSION),
+        "fixed urllib3 2.7.0 still returned CVE-2026-44432",
+    )
 
 
 def _osv_vuln_found():
@@ -108,6 +132,8 @@ CHECKS = [
     ("osv_query urllib3 1.24.1 (PyPI, CVE-2026-44431)", _osv_urllib3_affected),
     ("osv_query requests 2.20.0 fixed-version control", _osv_requests_fixed),
     ("osv_query urllib3 2.7.0 fixed-version control", _osv_urllib3_fixed),
+    ("osv_query urllib3 2.6.3 (PyPI, CVE-2026-44432)", _osv_urllib3_decompression_affected),
+    ("osv_query urllib3 2.7.0 CVE-2026-44432 fixed control", _osv_urllib3_decompression_fixed),
     ("osv_vuln known GHSA", _osv_vuln_found),
     ("osv_vuln unknown GHSA", _osv_vuln_absent),
     ("nvd_cve Log4Shell", _nvd),
