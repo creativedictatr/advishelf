@@ -54,7 +54,10 @@ def _osv_urllib3_affected():
 
 def _osv_requests_fixed():
     out = s.osv_query("requests", "2.20.0", "PyPI")
-    _expect(not _has_alias(out, REQUESTS_CVE), "fixed requests 2.20.0 still returned CVE-2018-18074")
+    _expect(
+        not _has_alias(out, REQUESTS_CVE),
+        "fixed requests 2.20.0 still returned CVE-2018-18074",
+    )
 
 
 def _osv_urllib3_fixed():
