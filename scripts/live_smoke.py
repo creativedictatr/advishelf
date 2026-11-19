@@ -84,6 +84,7 @@ def _deps(name: str, system: str, canonical: str):
     def check():
         out = s.depsdev_package(name, system)
         _expect(out["package_key"]["name"] == canonical, f"{system} canonical name drifted")
+
     return check
 
 
@@ -107,11 +108,13 @@ CHECKS = [
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument(
-        "--strict", action="store_true",
+        "--strict",
+        action="store_true",
         help="treat any provider outage as a failed live-drift run (recommended for scheduled CI)",
     )
     parser.add_argument(
-        "--allow-unavailable", action="store_true",
+        "--allow-unavailable",
+        action="store_true",
         help="diagnostic only: return success when one or more providers are unavailable",
     )
     args = parser.parse_args(argv)
@@ -127,7 +130,12 @@ def main(argv=None) -> int:
         except UpstreamUnavailable as exc:
             status, detail = "UNAVAILABLE", str(exc)
         except (
-            AssertionError, KeyError, TypeError, UpstreamError, s.UpstreamDataError, ValueError,
+            AssertionError,
+            KeyError,
+            TypeError,
+            UpstreamError,
+            s.UpstreamDataError,
+            ValueError,
         ) as exc:
             status, detail = "FAIL", f"{type(exc).__name__}: {exc}"
         rows.append((label, status, round(time.monotonic() - started, 2), detail))
