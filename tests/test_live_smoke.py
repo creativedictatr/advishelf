@@ -29,7 +29,9 @@ def _passed():
         ([], [("pass", _passed), ("unavailable", _unavailable)], 1),
     ],
 )
-def test_live_smoke_exit_code_distinguishes_provider_outage(monkeypatch, capsys, arguments, checks, expected):
+def test_live_smoke_exit_code_distinguishes_provider_outage(
+    monkeypatch, capsys, arguments, checks, expected
+):
     monkeypatch.setattr(live_smoke, "CHECKS", checks)
     monkeypatch.delenv("GITHUB_STEP_SUMMARY", raising=False)
     assert live_smoke.main(arguments) == expected
