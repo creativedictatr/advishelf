@@ -21,6 +21,7 @@ LOG4SHELL = "CVE-2021-44228"
 REQUESTS_CVE = "CVE-2018-18074"
 URLLIB3_CVE = "CVE-2026-44431"
 URLLIB3_CVE_DECOMPRESSION = "CVE-2026-44432"
+MAX_OSV_PAGES = 10
 
 
 def _expect(condition: bool, message: str) -> None:
@@ -29,11 +30,49 @@ def _expect(condition: bool, message: str) -> None:
 
 
 def _has_alias(out: dict, alias: str) -> bool:
-    return any(alias in row.get("aliases", []) for row in out.get("vulns", []))
+    matched = False
+    for row in out["vulns"]:
+        aliases = row.get("aliases", [])
+        if not isinstance(aliases, list) or not all(isinstance(value, str) for value in aliases):
+            raise s.UpstreamDataError("OSV returned an invalid advisory alias list")
+        matched |= row.get("id") == alias or alias in aliases
+    return matched
+
+
+def _osv_query_all(name: str, version: str, ecosystem: str) -> dict:
+    """Require complete, bounded pagination before claiming an advisory is absent.
+
+    OSV may return a token-only page when its query budget expires. An empty
+    first page therefore says nothing about later pages. Tokens remain opaque.
+    """
+    token = None
+    seen_tokens = set()
+    vulns = []
+    for _ in range(MAX_OSV_PAGES):
+        out = s.osv_query(name, version, ecosystem, page_token=token)
+        has_more = out.get("has_more")
+        next_token = out.get("next_page_token")
+        if (
+            type(has_more) is not bool
+            or (has_more and (not isinstance(next_token, str) or not next_token))
+            or (not has_more and next_token is not None)
+        ):
+            raise s.UpstreamDataError("OSV returned an inconsistent pagination contract")
+        rows = out.get("vulns")
+        if not isinstance(rows, list) or not all(isinstance(row, dict) for row in rows):
+            raise s.UpstreamDataError("OSV returned an invalid advisory list")
+        vulns.extend(rows)
+        if not has_more:
+            return {"vulns": vulns, "page_count": len(vulns)}
+        if next_token in seen_tokens:
+            raise s.UpstreamDataError("OSV pagination token repeated")
+        seen_tokens.add(next_token)
+        token = next_token
+    raise s.UpstreamDataError("OSV pagination exceeded the live-smoke page limit")
 
 
 def _osv_query():
-    out = s.osv_query("lodash", "4.17.20", "npm")
+    out = _osv_query_all("lodash", "4.17.20", "npm")
     _expect(out["page_count"] >= 1, "lodash 4.17.20 has no OSV advisories")
 
 
@@ -44,17 +83,17 @@ def _osv_batch():
 
 
 def _osv_requests_affected():
-    out = s.osv_query("requests", "2.19.1", "PyPI")
+    out = _osv_query_all("requests", "2.19.1", "PyPI")
     _expect(_has_alias(out, REQUESTS_CVE), "requests 2.19.1 did not return CVE-2018-18074")
 
 
 def _osv_urllib3_affected():
-    out = s.osv_query("urllib3", "1.24.1", "PyPI")
+    out = _osv_query_all("urllib3", "1.24.1", "PyPI")
     _expect(_has_alias(out, URLLIB3_CVE), "urllib3 1.24.1 did not return CVE-2026-44431")
 
 
 def _osv_requests_fixed():
-    out = s.osv_query("requests", "2.20.0", "PyPI")
+    out = _osv_query_all("requests", "2.20.0", "PyPI")
     _expect(
         not _has_alias(out, REQUESTS_CVE),
         "fixed requests 2.20.0 still returned CVE-2018-18074",
@@ -62,7 +101,7 @@ def _osv_requests_fixed():
 
 
 def _osv_urllib3_fixed():
-    out = s.osv_query("urllib3", "2.7.0", "PyPI")
+    out = _osv_query_all("urllib3", "2.7.0", "PyPI")
     _expect(
         not _has_alias(out, URLLIB3_CVE),
         "fixed urllib3 2.7.0 still returned CVE-2026-44431",
@@ -74,7 +113,7 @@ def _osv_urllib3_fixed():
 
 
 def _osv_urllib3_decompression_affected():
-    out = s.osv_query("urllib3", "2.6.3", "PyPI")
+    out = _osv_query_all("urllib3", "2.6.3", "PyPI")
     _expect(
         _has_alias(out, URLLIB3_CVE_DECOMPRESSION),
         "urllib3 2.6.3 did not return CVE-2026-44432",
@@ -82,7 +121,7 @@ def _osv_urllib3_decompression_affected():
 
 
 def _osv_urllib3_decompression_fixed():
-    out = s.osv_query("urllib3", "2.7.0", "PyPI")
+    out = _osv_query_all("urllib3", "2.7.0", "PyPI")
     _expect(
         not _has_alias(out, URLLIB3_CVE_DECOMPRESSION),
         "fixed urllib3 2.7.0 still returned CVE-2026-44432",
@@ -95,10 +134,7 @@ def _osv_vuln_found():
 
 
 def _osv_vuln_absent():
-    try:
-        out = s.osv_vuln("GHSA-0000-0000-0000")
-    except UpstreamUnavailable:
-        raise AssertionError("unknown GHSA reported as an outage, not absence") from None
+    out = s.osv_vuln("GHSA-0000-0000-0000")
     _expect(out["found"] is False, "unknown GHSA not reported as absent")
 
 

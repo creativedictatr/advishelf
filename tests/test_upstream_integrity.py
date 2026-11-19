@@ -62,6 +62,27 @@ def test_osv_valid_terminal_token_remains_supported(monkeypatch, token):
     assert not out["has_more"] and out["next_page_token"] is None
 
 
+@pytest.mark.parametrize("response", [{"error": "unavailable"}, {"code": 13}, {"results": []}])
+def test_osv_wrong_response_shape_cannot_claim_no_advisories(monkeypatch, response):
+    monkeypatch.setattr(s, "post", lambda *a, **k: response)
+    with pytest.raises(s.UpstreamDataError):
+        s.osv_query("requests", "2.19.1", "PyPI")
+
+
+@pytest.mark.parametrize("aliases", [None, "CVE-2018-180740", {}, [42], [""], ["bad\nvalue"]])
+def test_osv_rejects_malformed_alias_lists(monkeypatch, aliases):
+    monkeypatch.setattr(
+        s, "post", lambda *a, **k: {"vulns": [{"id": "GHSA-example", "aliases": aliases}]}
+    )
+    with pytest.raises(s.UpstreamDataError, match="alias"):
+        s.osv_query("requests", "2.19.1", "PyPI")
+
+
+def test_osv_absent_aliases_are_normalized_to_empty_list(monkeypatch):
+    monkeypatch.setattr(s, "post", lambda *a, **k: {"vulns": [{"id": "OSV-EXAMPLE"}]})
+    assert s.osv_query("example", "1.0.0")["vulns"][0]["aliases"] == []
+
+
 @pytest.mark.parametrize(
     "record",
     [

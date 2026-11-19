@@ -12,6 +12,25 @@ from mcp_maintainer_tools import http
 BASE = "https://upstream.example.test/resource"
 
 
+@pytest.mark.parametrize("status", [429, 500, 503])
+def test_post_availability_failure_is_classified_without_retry(status):
+    with respx.mock as mock:
+        route = mock.post(BASE).respond(status, text="synthetic-private-upstream-body")
+        with pytest.raises(http.UpstreamUnavailable) as caught:
+            http.post(BASE, json={"package": {"name": "public-example"}})
+        assert route.call_count == 1
+        assert "synthetic-private" not in str(caught.value)
+
+
+def test_post_transport_outage_is_classified_without_retry():
+    with respx.mock as mock:
+        route = mock.post(BASE).mock(side_effect=httpx.ConnectError("synthetic-private-URL"))
+        with pytest.raises(http.UpstreamUnavailable) as caught:
+            http.post(BASE, json={"package": {"name": "public-example"}})
+        assert route.call_count == 1
+        assert "synthetic-private" not in "".join(traceback.format_exception(caught.value))
+
+
 class RecordingStream(httpx.SyncByteStream):
     def __init__(self, chunks, on_chunk=None):
         self.chunks = chunks
@@ -262,6 +281,11 @@ def test_ambient_proxy_and_ca_configuration_is_not_used_without_opt_in(monkeypat
 
 
 def test_explicit_opt_in_enables_standard_httpx_environment_configuration(monkeypatch):
+    # This mocked test controls its proxy configuration. A developer's ambient
+    # SOCKS proxy would otherwise require an unrelated optional dependency.
+    for setting in ("HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "NO_PROXY"):
+        monkeypatch.delenv(setting, raising=False)
+        monkeypatch.delenv(setting.lower(), raising=False)
     monkeypatch.setenv("MCP_MAINTAINER_TOOLS_TRUST_ENV", "true")
     monkeypatch.setenv("HTTPS_PROXY", "http://synthetic-private-proxy.invalid:1234")
     monkeypatch.delenv("SSL_CERT_FILE", raising=False)
