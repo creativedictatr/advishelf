@@ -2,9 +2,9 @@
 
 MCP Maintainer Tools is a local stdio server for a client that supports the Model Context Protocol. It supplies seven read-only lookup tools. It does not scan your filesystem, change a repository, or decide whether a release should ship.
 
-## Install from source
+## Install
 
-Use Python 3.11 or newer. The [README](../README.md#get-started) contains full clone and installation commands for macOS/Linux and Windows PowerShell. There is currently no project-provided PyPI release; do not assume that an unrelated package with a similar name is this project.
+Use Python 3.11 or newer. The [README](../README.md#get-started) contains source-checkout installation commands for macOS/Linux and Windows PowerShell, plus pre-release `uvx` / `pipx` instructions for the upcoming `v0.2.0` PyPI publication. Until `v0.2.0` is officially tagged and live on PyPI, install from this repository and do not assume an unrelated package with a similar name is this project.
 
 The usual installation is `python -m pip install .` from a checkout, using the virtual environment's interpreter. Use `python -m pip install -e '.[dev]'` for development, or `'.[dev,audit,build]'` when working on the full set of quality and packaging checks. These optional extras are not needed to run the server. Neither form requires activating the environment when you address its interpreter explicitly.
 
@@ -28,7 +28,7 @@ git pull --ff-only
 
 Restart the MCP server in your client to load the new installation. A regular source install does not automatically track later edits to the checkout. Pin a reviewed commit when you need a stable revision.
 
-The package constrains the MCP SDK to `mcp>=1.30.0,<1.31`. Its typed-input, protocol-version, and log/error adapters are reviewed against that series. Review those boundaries and run the protocol regressions before widening the range; do not force an incompatible SDK upgrade into the installed environment.
+The package constrains the MCP SDK to `mcp>=1.30.0,<1.31`. Its typed-input, protocol-version, and log/error adapters are reviewed against that series. An empirical test against `mcp==2.3.0` on 2026-11-24 confirmed that `mcp.server.fastmcp` was removed in `mcp 2.x` (renamed to `MCPServer`); do not force an untested 2.x SDK upgrade into the installed environment.
 
 ## Configure your client
 

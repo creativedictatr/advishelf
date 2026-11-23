@@ -1,0 +1,133 @@
+name: Release to PyPI
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-and-verify:
+    name: Build, verify and smoke-test wheel
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Trust floor (eMudhra/emSign distrust, pip>=26.2.2 + certifi>=2026.10.19)
+        shell: bash
+        run: |
+          python -m pip install --disable-pip-version-check "pip @ https://files.pythonhosted.org/packages/3f/06/3e4420302363fbb71be3c7f35ce042f54bfca330e3e66b3a2e3c4cca579f/pip-26.2.2-py3-none-any.whl#sha256=fd7f4dfa8190e014013b9f08f3e973f4e4c26ffd179a204895533a7254813a70"
+          python -c "import pip._vendor.certifi as c; v=c.__version__; print('pip vendored certifi', v); assert tuple(map(int, v.split('.'))) >= (2026, 10, 19), v"
+      - run: python -m pip install --upgrade pip
+      - run: python -m pip install -e '.[dev,audit,build]'
+      - run: python -m pip check
+      - name: Verify tag matches package version and server.json
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          TAG_NAME: ${{ github.ref_name }}
+        run: |
+          python - <<'PY'
+          import json, os, pathlib
+          from mcp_maintainer_tools import __version__
+
+          tag = os.environ["TAG_NAME"]
+          expected_tag = f"v{__version__}"
+          assert tag == expected_tag, f"Tag {tag!r} != expected {expected_tag!r}"
+          manifest = json.loads(pathlib.Path("server.json").read_text(encoding="utf-8"))
+          assert manifest["version"] == __version__, manifest["version"]
+          assert manifest["packages"][0]["version"] == __version__, manifest["packages"][0]["version"]
+          print(f"Verified tag {tag} matches __version__ and server.json")
+          PY
+      - run: python -m ruff check .
+      - run: python -m ruff format --check .
+      - run: python -m bandit -q -r src
+      - run: python -m pytest --cov=mcp_maintainer_tools --cov-report=term-missing --cov-fail-under=90 -q
+      - run: python -m build
+      - run: python -m twine check --strict dist/*
+      - name: Clean-venv wheel install, CLI help, and 7-tool stdio MCP handshake
+        run: |
+          python -m venv .wheel-smoke
+          .wheel-smoke/bin/python -m pip install --upgrade pip
+          .wheel-smoke/bin/python -m pip install dist/*.whl
+          .wheel-smoke/bin/mcp-maintainer-tools --help
+          .wheel-smoke/bin/mcp-maintainer-tools --version
+          .wheel-smoke/bin/python - <<'PY'
+          import asyncio, sys, tempfile
+          from datetime import timedelta
+          import anyio
+          from mcp import ClientSession, StdioServerParameters
+          from mcp.client.stdio import stdio_client
+          from mcp_maintainer_tools import __version__
+
+          EXPECTED = {
+              "osv_query",
+              "osv_batch",
+              "osv_vuln",
+              "nvd_cve",
+              "kev_check",
+              "epss",
+              "depsdev_package",
+          }
+
+          async def smoke() -> None:
+              with tempfile.TemporaryDirectory() as tmp:
+                  params = StdioServerParameters(
+                      command=sys.executable,
+                      args=["-I", "-m", "mcp_maintainer_tools"],
+                      cwd=tmp,
+                      env={"PYTHONNOUSERSITE": "1"},
+                  )
+                  with anyio.fail_after(20):
+                      async with stdio_client(params) as (read, write):
+                          async with ClientSession(
+                              read, write, read_timeout_seconds=timedelta(seconds=5)
+                          ) as session:
+                              init = await session.initialize()
+                              assert init.serverInfo.name == "mcp-maintainer-tools", init.serverInfo
+                              assert init.serverInfo.version == __version__, init.serverInfo
+                              listed = await session.list_tools()
+                              names = {t.name for t in listed.tools}
+                              assert names == EXPECTED, f"Expected 7 tools, got {sorted(names)}"
+                              print(f"Verified clean-venv stdio handshake ({len(names)} tools, v{__version__})")
+
+          asyncio.run(smoke())
+          PY
+          rm -rf .wheel-smoke
+      - name: Upload verified build artifacts
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: dist
+          path: dist/
+          retention-days: 7
+
+  publish-pypi:
+    name: Publish to PyPI via OIDC Trusted Publishing
+    needs: build-and-verify
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: pypi
+      url: https://pypi.org/p/mcp-maintainer-tools
+    permissions:
+      id-token: write
+    steps:
+      - name: Download verified build artifacts
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: dist
+          path: dist/
+      - name: Publish to PyPI
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # release/v1

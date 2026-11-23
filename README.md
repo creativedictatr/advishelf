@@ -1,3 +1,5 @@
+<!-- mcp-name: io.github.No3214/mcp-vulnerability-research -->
+
 <img src="docs/assets/github-banner.svg" alt="MCP Maintainer Tools — Evidence, within reach. Seven read-only tools for source-aware vulnerability and package research." width="1600">
 
 # MCP Vulnerability Research
@@ -32,9 +34,23 @@ Existing scanners and MCP servers address overlapping workflows. The [validation
 
 ## Get started
 
-You need **Git, Python 3.11 or newer, an MCP client with stdio support, and HTTPS access to the providers**. Install from this repository; a PyPI release is not provided by this project at present.
+You need **Python 3.11 or newer, an MCP client with stdio support, and HTTPS access to the providers**.
 
-### macOS or Linux
+### Pre-release package install (once v0.2.0 is published to PyPI)
+
+> **Pre-release notice:** `mcp-maintainer-tools` `0.2.0` is staged for OIDC PyPI publication via [docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md). Until `v0.2.0` is tagged and live on PyPI, use the source install below (or `uvx --from git+https://github.com/No3214/mcp-vulnerability-research.git mcp-maintainer-tools`).
+
+Once `v0.2.0` is published on PyPI:
+
+```sh
+uvx mcp-maintainer-tools --version
+# or install with pipx:
+pipx install mcp-maintainer-tools
+```
+
+### Install from source (available now)
+
+#### macOS or Linux
 
 ```sh
 git clone https://github.com/No3214/mcp-vulnerability-research.git mcp-maintainer-tools
@@ -43,7 +59,7 @@ python3 -m venv .venv
 ./.venv/bin/python -m pip install .
 ```
 
-### Windows PowerShell
+#### Windows PowerShell
 
 ```powershell
 git clone https://github.com/No3214/mcp-vulnerability-research.git mcp-maintainer-tools
@@ -56,7 +72,46 @@ Confirm that the chosen Python installation is 3.11 or newer. These commands cal
 
 ### Connect your MCP client
 
-Use the absolute path to the installed environment's Python executable. For a client that uses the common `mcpServers` configuration shape:
+> **Pre-release client snippets:** The `uvx mcp-maintainer-tools` snippets below target the published PyPI `v0.2.0` release. Before PyPI publication, replace `command`/`args` with your virtual environment's absolute Python path (`["-m", "mcp_maintainer_tools"]`) shown under Generic `mcpServers` below. Client config syntax varies by client version.
+
+#### Codex CLI (`~/.codex/config.toml`)
+
+```toml
+[mcp_servers.maintainer_tools]
+command = "uvx"
+args = ["mcp-maintainer-tools"]
+# Optional: pass NVD_API_KEY via your environment for higher NVD rate limits.
+```
+
+#### Claude Code (`.mcp.json` or CLI)
+
+```json
+{
+  "mcpServers": {
+    "maintainer-tools": {
+      "command": "uvx",
+      "args": ["mcp-maintainer-tools"]
+    }
+  }
+}
+```
+
+#### Cursor (`.cursor/mcp.json`)
+
+```json
+{
+  "mcpServers": {
+    "maintainer-tools": {
+      "command": "uvx",
+      "args": ["mcp-maintainer-tools"]
+    }
+  }
+}
+```
+
+#### Generic `mcpServers` (source checkout — works now)
+
+Use the absolute path to the installed environment's Python executable:
 
 ```json
 {
@@ -75,7 +130,11 @@ The installed `mcp-maintainer-tools` command is also available. The [minimal con
 
 **The process speaks MCP, not an interactive shell.** Your client starts it and exchanges protocol messages over stdin/stdout. Starting it directly may look idle because it is waiting for an MCP request. No HTTP listener is opened. Use `python -m mcp_maintainer_tools --help` or `--version` with the installed environment's interpreter to check the command without starting the server.
 
-No API key is required. An optional `NVD_API_KEY` can be supplied through the server process environment or your client's secret settings. Keep the key out of repository files, example configurations, and diagnostic output.
+### Credentials, rate limits, and User-Agent
+
+No API key is required. An optional `NVD_API_KEY` can be supplied through the server process environment or your client's secret settings (sent only in the NVD request header). Keep the key out of repository files, example configurations, and diagnostic output.
+
+Upstream providers enforce their own rate limits (notably NVD public requests without `NVD_API_KEY` are strictly rate-limited compared to keyed requests). GET requests retry at most twice with backoff; POST requests are attempted once; no global local quota manager is provided. The HTTP client sends a package-identifying `User-Agent` header (`mcp-maintainer-tools/<version>`) that can be overridden with a public identifier via `MCP_MAINTAINER_TOOLS_UA` (never place secrets in the User-Agent).
 
 By default, the transport ignores environment proxy and custom-CA settings. If your network requires them, explicitly set `MCP_MAINTAINER_TOOLS_TRUST_ENV=true` in the server environment and supply only trusted proxy/CA settings. TLS verification remains enabled. Restart the server after changing the setting; see [network configuration](docs/USAGE.md#network-and-credentials) for the accepted values and variables.
 
@@ -143,7 +202,7 @@ CI is configured for Python **3.11–3.14 on Ubuntu**, plus **Python 3.12 on Win
 
 The `Required checks` job succeeds only when every prerequisite job succeeds. Job logs record the tested interpreter, resolved dependencies, commit, and package origin; package verification also records archive digests. See the [0.1.4 interoperability audit](docs/AUDIT-0.1.4-2026-10-22.md) for the current change and measured results, the [0.1.3 protocol logging audit](docs/AUDIT-0.1.3-2026-10-22.md) for logging boundaries, and the [0.1.2 dispatch audit](docs/AUDIT-0.1.2-2026-10-22.md) for concurrency and verified repository protection.
 
-The `dev`, `audit`, and `build` extras provide the corresponding local tools. The [contribution guide](CONTRIBUTING.md#run-the-quality-and-package-checks) lists the commands. The MCP SDK is constrained to the **1.30 series** while its typed-input, protocol-version, and log/error adapters are reviewed against that series.
+The `dev`, `audit`, and `build` extras provide the corresponding local tools. The [contribution guide](CONTRIBUTING.md#run-the-quality-and-package-checks) lists the commands. The MCP SDK remains constrained to the tested **1.30 series** (`mcp>=1.30.0,<1.31`): an empirical test against `mcp==2.3.0` on 2026-11-24 confirmed that `mcp.server.fastmcp` was removed in 2.x (renamed to `MCPServer`), so 2.x support is not claimed until the SDK adapters are migrated and re-verified.
 
 Report implementation vulnerabilities through [SECURITY.md](SECURITY.md). Use [GitHub issues](https://github.com/No3214/mcp-vulnerability-research/issues) for reproducible bugs, documentation improvements, and proposed changes to scope.
 

@@ -1,0 +1,49 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.No3214/mcp-vulnerability-research",
+  "title": "MCP Vulnerability Research",
+  "description": "Read-only MCP tools for OSV, NVD, CISA KEV, FIRST EPSS, and deps.dev advisory research.",
+  "version": "0.2.0",
+  "websiteUrl": "https://github.com/No3214/mcp-vulnerability-research",
+  "repository": {
+    "url": "https://github.com/No3214/mcp-vulnerability-research",
+    "source": "github",
+    "id": "1429978530"
+  },
+  "packages": [
+    {
+      "registryType": "pypi",
+      "registryBaseUrl": "https://pypi.org",
+      "identifier": "mcp-maintainer-tools",
+      "version": "0.2.0",
+      "runtimeHint": "uvx",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "NVD_API_KEY",
+          "description": "Optional NVD API key for higher NVD request rate limits.",
+          "isRequired": false,
+          "isSecret": true,
+          "format": "string"
+        },
+        {
+          "name": "MCP_MAINTAINER_TOOLS_TRUST_ENV",
+          "description": "Set to 'true' to opt in to trusted HTTP proxy and custom CA environment variables.",
+          "isRequired": false,
+          "isSecret": false,
+          "format": "boolean",
+          "default": "false"
+        },
+        {
+          "name": "MCP_MAINTAINER_TOOLS_UA",
+          "description": "Optional public HTTP User-Agent override sent to upstream advisory providers.",
+          "isRequired": false,
+          "isSecret": false,
+          "format": "string"
+        }
+      ]
+    }
+  ]
+}

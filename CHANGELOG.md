@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.2.0 — Unreleased (release-prep 2026-11-24)
+
+### Added
+
+- OIDC PyPI Trusted Publishing release workflow (`.github/workflows/release.yml`)
+  with full commit-SHA pinned GitHub Actions, tag-to-version verification,
+  `twine check --strict`, and clean-venv wheel install + CLI + 7-tool stdio MCP
+  handshake smoke verification before publishing.
+- Official MCP Registry manifest (`server.json`, schema `2025-12-11`) and
+  matching `mcp-name: io.github.No3214/mcp-vulnerability-research` README
+  ownership marker, validated by `tests/test_release_metadata.py`.
+- Pre-release `uvx` / `pipx` installation instructions, Codex CLI / Claude Code /
+  Cursor configuration snippets, provider rate-limit and User-Agent notes, and
+  owner publication runbook (`docs/RELEASE_CHECKLIST.md`).
+
+### Fixed
+
+- Require HTTP `200` for complete provider lookups (rejecting `202`/`206` before
+  reading response bodies) and share bounded complete pagination across OSV
+  query and batch checks (from PR #11).
+
+### Compatibility notes
+
+- Empirical test against PyPI `mcp==2.3.0` on 2026-11-24 failed test collection
+  with `ModuleNotFoundError: No module named 'mcp.server.fastmcp'` (renamed to
+  `mcp.server.mcpserver.MCPServer` in `mcp 2.x`). `pyproject.toml` retains the
+  tested `mcp>=1.30.0,<1.31` constraint; 2.x support is not claimed in `0.2.0`.
+
 ## 0.1.5 — 2026-10-23
 
 ### Fixed
