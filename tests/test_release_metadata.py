@@ -1,5 +1,6 @@
 """Verify release metadata consistency across package, server.json, README, and changelog."""
 
+import importlib.metadata
 import json
 import re
 from pathlib import Path
@@ -11,6 +12,7 @@ NAME_RE = re.compile(r"^[a-zA-Z0-9.-]+/[a-zA-Z0-9._-]+$")
 
 
 def test_server_json_matches_package_and_registry_constraints():
+    assert importlib.metadata.version("mcp-maintainer-tools") == __version__
     manifest = json.loads((ROOT / "server.json").read_text(encoding="utf-8"))
     assert manifest["$schema"] == (
         "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json"
