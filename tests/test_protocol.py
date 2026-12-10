@@ -3,6 +3,7 @@
 import asyncio
 import json
 import os
+import subprocess
 import sys
 from datetime import timedelta
 
@@ -92,6 +93,15 @@ def test_installed_stdio_contract_and_empty_queries(tmp_path):
         },
     )
 
+    exported = subprocess.run(
+        [sys.executable, "-I", "-m", "mcp_maintainer_tools", "--export-tools"],
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+        check=True,
+        timeout=20,
+    )
+
     async def exercise():
         with anyio.fail_after(20):
             async with stdio_client(parameters) as (read, write):
@@ -107,6 +117,10 @@ def test_installed_stdio_contract_and_empty_queries(tmp_path):
                     tools = {tool.name: tool for tool in listed.tools}
                     assert set(tools) == set(REQUIRED_PARAMETERS)
                     assert listed.nextCursor is None
+                    assert json.loads(exported.stdout)["tools"] == [
+                        tools[name].model_dump(mode="json", by_alias=True, exclude_none=True)
+                        for name in sorted(tools)
+                    ]
                     for name, tool in tools.items():
                         assert tool.annotations is not None, name
                         assert tool.annotations.readOnlyHint is True, name
