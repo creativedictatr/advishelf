@@ -12,6 +12,19 @@ Seven read-only [Model Context Protocol](https://modelcontextprotocol.io/) tools
 
 [Get started](#get-started) · [Usage guide](docs/USAGE.md) · [Contribute](CONTRIBUTING.md) · [Security](SECURITY.md) · [Brand assets](docs/BRAND.md)
 
+## Inspect the tools offline
+
+After installation, save the same seven tool definitions a client sees over stdio.
+
+```sh
+mcp-maintainer-tools --export-tools > tools.json
+```
+
+The command writes a sorted `tools/list` result and exits without starting a
+listener or querying providers. Compare snapshots in review to catch a newly
+required argument or a changed input type. A schema snapshot describes the
+interface only. The protocol test compares it with the running stdio server.
+
 ## A concrete research question
 
 You have an exact public package version and want to inspect its advisories, then enrich any CVE aliases with NVD, KEV, and EPSS context. The server returns source context and explicit pagination over local **stdio**.

@@ -40,3 +40,25 @@ def test_unknown_option_fails_before_protocol_startup(tmp_path):
     assert result.stdout == ""
     assert "unrecognized arguments" in result.stderr
     assert "Traceback" not in result.stderr
+
+
+def test_export_is_stable_and_matches_registered_tools(tmp_path):
+    import json
+
+    first = _run(tmp_path, "--export-tools")
+    assert first.returncode == 0, first.stderr
+    assert first.stderr == ""
+    assert first.stdout == _run(tmp_path, "--export-tools").stdout
+    tools = json.loads(first.stdout)["tools"]
+    assert [tool["name"] for tool in tools] == [
+        "depsdev_package",
+        "epss",
+        "kev_check",
+        "nvd_cve",
+        "osv_batch",
+        "osv_query",
+        "osv_vuln",
+    ]
+    assert all(tool["inputSchema"]["type"] == "object" for tool in tools)
+    batch = next(t for t in tools if t["name"] == "osv_batch")
+    assert batch["inputSchema"]["required"] == ["packages"]
