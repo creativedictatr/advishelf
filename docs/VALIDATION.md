@@ -112,5 +112,5 @@ the small sample's limitations; do not generalize a pilot percentage into a guar
 No real-user pilot, repeat-use evidence, or measured comparison is recorded here.
 The tables above define future measurements and contain no observed results.
 Share a public workflow, an unsuccessful attempt, or a comparison through the
-[workflow feedback form](https://github.com/No3214/mcp-maintainer-tools/issues/new?template=workflow-feedback.yml).
+[workflow feedback form](https://github.com/creativedictatr/advishelf/issues/new?template=workflow-feedback.yml).
 Feedback is voluntary; unmeasured suggestions remain suggestions, not adoption evidence.
