@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Export the registered tool definitions offline with `--export-tools`. The installed protocol test checks parity with stdio.
+
 ## 0.1.5 — 2026-10-23
 
 ### Fixed

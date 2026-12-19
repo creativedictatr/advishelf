@@ -7,13 +7,13 @@ body:
       value: |
         Feedback is voluntary and this issue will be public. Unsuccessful attempts
         and workflows that already work well with another tool are useful too.
-        See the [validation plan](https://github.com/No3214/mcp-maintainer-tools/blob/main/docs/VALIDATION.md).
+        See the [validation plan](https://github.com/creativedictatr/advishelf/blob/main/docs/VALIDATION.md).
 
         Use public or synthetic examples only. Do not include credentials, private
         package names or dependency inventories, customer/personal data, internal
         URLs, personal filesystem paths, environment files, or unredacted logs.
         For a security vulnerability in this server, follow
-        [SECURITY.md](https://github.com/No3214/mcp-maintainer-tools/blob/main/SECURITY.md).
+        [SECURITY.md](https://github.com/creativedictatr/advishelf/blob/main/SECURITY.md).
   - type: checkboxes
     id: public_content
     attributes:
