@@ -1,0 +1,89 @@
+{
+  "baseline_head": "04ba2614114729984b6c81b101a410e92cefd7db",
+  "repository": "No3214/mcp-vulnerability-research",
+  "recorded_at_utc": "2026-11-19T11:10:00.468541+00:00",
+  "baseline_verified_local_files": 65,
+  "baseline_skipped_files": [
+    "docs/assets/github-banner.png",
+    "docs/assets/social-card.png"
+  ],
+  "hosted_baseline": {
+    "run_id": 44509182606,
+    "run_number": 40,
+    "tested_merge": "1fc1a81c122dfe1b82eb193fc0637b8b3544f18d",
+    "jobs_success": 9,
+    "tests_passed": 356,
+    "coverage_percent": 95.84
+  },
+  "local_followup": {
+    "python": "3.12.14",
+    "mcp": "1.30.0",
+    "tests_passed": 366,
+    "test_seconds": 10.15,
+    "coverage_percent": 95.84,
+    "coverage_exit_code": 0,
+    "new_regression_cases": 10,
+    "regressions_failed_before": 10,
+    "wheel_protocol_tests_passed": 6,
+    "wheel_protocol_test_seconds": 2.06,
+    "installed_runtime_files_identical_to_source": 6,
+    "ruff": "pass",
+    "ruff_format": "pass",
+    "bandit": "pass",
+    "pip_check": "pass",
+    "build": "pass",
+    "twine_strict": "pass",
+    "live_smoke": "NOT_RERUN; prior 17 UNAVAILABLE remains an unresolved environment gate"
+  },
+  "test_environment_note": "The first attempt passed 366 tests but mixed installed-wheel and source imports, duplicating coverage modules. After reinstalling in editable mode, the full suite met the coverage gate. Wheel verification was separate and editable mode restored afterwards.",
+  "changed_source_files": {
+    "docs/AUDIT-2026-11-19.md": {
+      "git_blob_sha1": "634914f8f935364d7f9951716485395f9df4802b",
+      "sha256": "55238f408d17a6754de3da7922323351e454ca3ae1ac1a95abcc2e227064643b"
+    },
+    "docs/USAGE.md": {
+      "git_blob_sha1": "914e74428f51db017552f449e394df71e22b7956",
+      "sha256": "89db66179b5da7c9be9b28f1c73b9879bc0954bcb75496a79b7df957d733ca9a"
+    },
+    "scripts/live_smoke.py": {
+      "git_blob_sha1": "783122125c39e357b1b4ddc75481bd52d012250c",
+      "sha256": "79908c605b2f9dc140c02d127e080502e50446de826c5ed44d4e79db4bc3c1ab"
+    },
+    "src/mcp_maintainer_tools/http.py": {
+      "git_blob_sha1": "6f3214bcd58a42bed9c0de6270ed588eb8b885f4",
+      "sha256": "ba2c3866de6dc42c9a21020ea64549dc8784b0c5407e19ab5900ac19a1251f07"
+    },
+    "tests/test_http_hardening.py": {
+      "git_blob_sha1": "36e92091e4346cfd4fb701c61352252856be474b",
+      "sha256": "def783521342794cde98f71cdc18c58954595f97c417dec8b11e541b69ab1d77"
+    },
+    "tests/test_live_smoke.py": {
+      "git_blob_sha1": "94d3fcb062960d263b5155233f285a2b8792f854",
+      "sha256": "9805791fdf05b5aa964ccd883e961d8aded9557bb0d8f96e117c5b5ad056fe59"
+    }
+  },
+  "evidence_sha256": {
+    "regressions-before.txt": "53be99037f0a7212934e6a718aa4c255aa40e236c2e0e9174405e2bd6f1f47c3",
+    "twine.txt": "82171effa8d9024c89337cb32fdffc644ec863b0cd50dd9cae95ce67319bd7a2",
+    "unit-tests.txt": "8ca1a4a90a8b8cd8b63ef40d476758b27d9ca75ef5effccd2f33120915eeba38",
+    "wheel-identity.json": "2a8fb60f26efc9936b7ea78200eb2d5abdb52cdd6af160d716fd17970175d6fe",
+    "wheel-protocol-tests.txt": "aed91c4fa5fc5a4ceeb462ffd764067591340094f150efefa666e3ad038de1d6"
+  },
+  "primary_sources": [
+    "https://www.rfc-editor.org/rfc/rfc9110.html#name-202-accepted",
+    "https://www.rfc-editor.org/rfc/rfc9110.html#name-206-partial-content",
+    "https://google.github.io/osv.dev/post-v1-query/",
+    "https://google.github.io/osv.dev/post-v1-querybatch/"
+  ],
+  "commands": {
+    "full_suite": ".venv/bin/python -m pytest --cov=mcp_maintainer_tools --cov-report=term-missing --cov-fail-under=90 -q",
+    "ruff": ".venv/bin/python -m ruff check .",
+    "format": ".venv/bin/python -m ruff format --check .",
+    "bandit": ".venv/bin/python -m bandit -q -r src",
+    "dependencies": ".venv/bin/python -m pip check",
+    "build": ".venv/bin/python -m build",
+    "twine": ".venv/bin/python -m twine check --strict dist/*",
+    "wheel_origin": ".venv/bin/python -I scripts/environment_receipt.py --require-installed",
+    "wheel_protocol": ".venv/bin/python -I -m pytest -o pythonpath= --import-mode=importlib tests/test_protocol.py tests/test_cli.py tests/test_protocol_logging.py -q"
+  }
+}

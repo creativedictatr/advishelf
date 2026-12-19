@@ -291,10 +291,20 @@ def _query(name: str, version: str, ecosystem: str, page_token: str | None) -> d
 
 def _osv_page(response: dict) -> tuple[list, str | None]:
     response = _object(response, "OSV")
+    # An empty object is OSV's valid no-results page. A wrong endpoint or
+    # error envelope must not silently become the same "no advisories" answer.
+    if response.keys() - {"vulns", "next_page_token"}:
+        raise UpstreamDataError("OSV returned an unexpected page response shape")
     vulns = _list(response.get("vulns", []), "OSV")
     ids = [_upstream_text(v.get("id"), "OSV", "vulnerability ID") for v in vulns]
     if len(ids) != len(set(ids)):
         raise UpstreamDataError("OSV returned duplicate vulnerability IDs")
+    for record in vulns:
+        aliases = record.get("aliases", [])
+        if not isinstance(aliases, list):
+            raise UpstreamDataError("OSV returned an invalid advisory alias list")
+        for alias in aliases:
+            _upstream_text(alias, "OSV", "advisory alias")
     token = response.get("next_page_token")
     if token is not None and not isinstance(token, str):
         raise UpstreamDataError("OSV returned an invalid pagination token")
@@ -319,7 +329,10 @@ def osv_query(
         "has_more": token is not None,
         "next_page_token": token,
         "vulns": [
-            {k: v.get(k) for k in ("id", "aliases", "summary", "modified", "withdrawn")}
+            {
+                **{k: v.get(k) for k in ("id", "summary", "modified", "withdrawn")},
+                "aliases": v.get("aliases", []),
+            }
             for v in vulns
         ],
     }

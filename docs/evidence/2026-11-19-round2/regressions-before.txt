@@ -1,0 +1,12 @@
+FAILED tests/test_http_hardening.py::test_nonfinal_or_partial_success_is_rejected_before_body_read[202-GET]
+FAILED tests/test_http_hardening.py::test_nonfinal_or_partial_success_is_rejected_before_body_read[202-POST]
+FAILED tests/test_http_hardening.py::test_nonfinal_or_partial_success_is_rejected_before_body_read[206-GET]
+FAILED tests/test_http_hardening.py::test_nonfinal_or_partial_success_is_rejected_before_body_read[206-POST]
+FAILED tests/test_http_hardening.py::test_osv_incomplete_response_cannot_be_reported_as_no_advisories[202]
+FAILED tests/test_http_hardening.py::test_osv_incomplete_response_cannot_be_reported_as_no_advisories[206]
+6 failed, 51 deselected in 0.51s
+FAILED tests/test_live_smoke.py::test_batch_follows_token_only_page_with_same_query
+FAILED tests/test_live_smoke.py::test_batch_does_not_hide_outage_after_nonempty_first_page
+FAILED tests/test_live_smoke.py::test_batch_pagination_cycle_fails_before_unbounded_requests
+FAILED tests/test_live_smoke.py::test_batch_unique_unbounded_tokens_fail_at_limit
+4 failed, 25 deselected in 0.37s

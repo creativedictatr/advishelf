@@ -1,0 +1,80 @@
+{
+  "baseline_head": "8410935a76806405b2c42f089dc9c4e04493cdf1",
+  "baseline_repository": "No3214/mcp-vulnerability-research",
+  "recorded_at_utc": "2026-11-19T10:47:09.699130+00:00",
+  "baseline_verified_text_files": 56,
+  "baseline_skipped_files": [
+    "docs/assets/github-banner.png",
+    "docs/assets/social-card.png"
+  ],
+  "hosted_baseline": {
+    "run": 44454424598,
+    "run_number": 39,
+    "tested_merge": "30fdfb369280b28233a9d42cc7e80167bec007c3",
+    "all_jobs": "success",
+    "windows_tests": 331,
+    "coverage_percent": 95.74
+  },
+  "local_followup": {
+    "python": "3.12.14",
+    "mcp": "1.30.0",
+    "tests_passed": 356,
+    "test_seconds": 10.26,
+    "coverage_percent": 95.84,
+    "regressions_failed_before": 25,
+    "wheel_protocol_tests_passed": 6,
+    "wheel_protocol_test_seconds": 2.34,
+    "ruff": "pass",
+    "ruff_format": "pass",
+    "bandit": "pass",
+    "pip_check": "pass",
+    "build": "pass",
+    "twine_strict": "pass",
+    "live_smoke": {
+      "pass": 0,
+      "fail": 0,
+      "unavailable": 17,
+      "exit_code": 1
+    }
+  },
+  "changed_files": {
+    "docs/AUDIT-2026-11-19.md": {
+      "git_blob_sha1": "9fddd2443d09596ead7c9f616cb4e3f3ec301065",
+      "sha256": "028619eb7ef187853e4649cf0225ef1763d2efc4f460eba3fc4a2c41354c5edd"
+    },
+    "scripts/live_smoke.py": {
+      "git_blob_sha1": "018e7e37cf0456dc40d79ea785e9af66ef04080e",
+      "sha256": "ca538fdb1b578eeb44dd6dc3cf2032b3e1cd30ab1e22fe15aca7d324a75f47c4"
+    },
+    "src/mcp_maintainer_tools/http.py": {
+      "git_blob_sha1": "b82106186d4509a9bfcb3a3e470d47a0c1d31db2",
+      "sha256": "6a758985dde6963b6460ad2b47d84d78c8f65d0703381523835a6407624a1f20"
+    },
+    "src/mcp_maintainer_tools/server.py": {
+      "git_blob_sha1": "6adf6d72314d2eb46aec2ec71fc34c6eb9cc0faf",
+      "sha256": "eb333eff8782005c7cf15bf4a7081fd0556a12fae9d8ea17ed329675e92e31d8"
+    },
+    "tests/test_http_hardening.py": {
+      "git_blob_sha1": "f500f8c06d7bf553ada8cfccbf93e8ab56fc874a",
+      "sha256": "c5c34a66aa2ae564e3e91e9dc987f000f8e1a28e8c2d6aa01badcd5548ae651d"
+    },
+    "tests/test_live_smoke.py": {
+      "git_blob_sha1": "7d50cbdc18ec029042cd2670d62f83e6311d85d1",
+      "sha256": "3e5b33956b72e6727299eef8b2d385a7ce383cb6237cd6d6ca83d2b20915713e"
+    },
+    "tests/test_upstream_integrity.py": {
+      "git_blob_sha1": "cfb905b069e125dcb117a300c63b2661048c994a",
+      "sha256": "c576c83d120366b09b4e8985bc9feeff16a5f25625f50abf868e4dd147eef512"
+    }
+  },
+  "log_sha256": {
+    "mcp-vulnerability-baseline-tests.log": "a7ca85d4e2bfc8a0001f37519431e724dea22cdea786af4c8a457ccfd7eb6b36",
+    "mcp-vulnerability-regressions-before.log": "3a438397032eed9f7755215cb15cb96bd8c2e7a487319d94616fbb4c1228c27f",
+    "mcp-vulnerability-outage-before.log": "ac242d4db47a7d3ed984ad0ceefaad70320b46161ab54626ac58f265eab9b27d",
+    "mcp-vulnerability-final-tests.log": "d1747343e45cece4123126590aa7092c112106cc9f22da0751d26e714f855c38",
+    "mcp-vulnerability-live-smoke.log": "d1f6cd8922d3485a925b38272269266e21191b161f7cc75aab4d1c568c4c678c",
+    "mcp-vulnerability-live-smoke-final.log": "28aa2681aeff868877071a66140372b6a901702c092a7752bcc0aad776d9fb08",
+    "mcp-vulnerability-build.log": "88bf66122c3e78d19e6375cfae57dc232e7f26cba34e8a1f61bc8cca91266848",
+    "mcp-vulnerability-wheel-environment.json": "28d29282a5d16ebbd009a1ea03f2ce63748a8a1f9ae6d354812d874dc51a4804"
+  }
+}

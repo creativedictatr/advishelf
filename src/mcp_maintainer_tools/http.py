@@ -38,7 +38,7 @@ class UpstreamError(RuntimeError):
 
 
 class UpstreamUnavailable(UpstreamError):
-    """A GET availability failure permits an explicit, fixed-source fallback."""
+    """An availability failure; retry/fallback policy remains caller-specific."""
 
 
 class UpstreamNotFound(UpstreamError):
@@ -200,11 +200,16 @@ def _read_response(
         and _is_not_found(response, started, not_found_code)
     ):
         raise UpstreamNotFound("Upstream reported that the requested record does not exist.")
-    if not 200 <= response.status_code < 300:
+    # These read-only provider APIs return complete representations with 200.
+    # A 202 only accepts work and a 206 contains a partial representation;
+    # neither can establish that an empty security lookup is complete.
+    if response.status_code != 200:
         # Do not call raise_for_status(): HTTPStatusError includes the URL.
         error_class = UpstreamError
-        if method == "GET" and (
-            response.status_code in {403, 404, 408, 429} or 500 <= response.status_code < 600
+        if (
+            response.status_code in {408, 429}
+            or 500 <= response.status_code < 600
+            or (method == "GET" and response.status_code in {403, 404})
         ):
             error_class = UpstreamUnavailable
         raise error_class(f"Upstream {method} returned HTTP {response.status_code}.") from None
@@ -283,6 +288,8 @@ def post(url, json=None, data=None, headers=None):
             "POST", url, json=json, data=data, headers=headers, follow_redirects=False
         ) as response:
             return _read_response(response, "POST", started)
+    except httpx.TransportError:
+        raise UpstreamUnavailable("Upstream POST failed due to a transport error.") from None
     except (httpx.RequestError, httpx.InvalidURL, UnicodeError, ValueError, TypeError):
         raise UpstreamError("Upstream POST request failed.") from None
 
